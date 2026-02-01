@@ -29,6 +29,7 @@ func (i *Task) SetStatus(s Status) error {
 	switch s {
 	case StatusTODO, StatusDone, StatusInProgress:
 		i.Status = s
+		i.UpdatedAt = time.Now().UTC()
 		return nil
 	default:
 		return fmt.Errorf("недопустимый статус: %s", s)
@@ -114,17 +115,23 @@ func addTask(s string) {
 	tasks = append(tasks, task)
 
 	writeFile(&tasks)
+
+	fmt.Printf("Task added successfully (ID: %d)", task.Id)
 }
 
 func updateTask(id int, s string) {
 	_, tasks := readFile()
 
-	for idx, task := range tasks {
-		if task.Id == id {
-			tasks[idx].Dscription = s
+	ok, idx := findTaskIdxById(id, &tasks)
 
-		}
+	if ok {
+		tasks[idx].Dscription = s
+		tasks[idx].UpdatedAt = time.Now().UTC()
+		writeFile(&tasks)
+		return
 	}
+
+	fmt.Println("Нет элемента с Id", id)
 }
 
 func getNextId(tasks *[]Task) int {
@@ -137,16 +144,56 @@ func getNextId(tasks *[]Task) int {
 	return maxId + 1
 }
 
+func findTaskIdxById(id int, tasks *[]Task) (bool, int) {
+
+	for idx, task := range *tasks {
+		if task.Id == id {
+			return true, idx
+		}
+	}
+	return false, 0
+}
+
 func deleteTask(id int) {
-	fmt.Println("delete")
+	_, tasks := readFile()
+
+	ok, idx := findTaskIdxById(id, &tasks)
+
+	if ok {
+		tasks = append(tasks[:idx], tasks[idx+1:]...)
+		writeFile(&tasks)
+		return
+	}
+
+	fmt.Println("Нет элемента с Id", id)
 }
 
 func setTaskDone(id int) {
-	fmt.Println("mark-done")
+	_, tasks := readFile()
+
+	ok, idx := findTaskIdxById(id, &tasks)
+
+	if ok {
+		tasks[idx].SetStatus(StatusDone)
+		writeFile(&tasks)
+		return
+	}
+
+	fmt.Println("Нет элемента с Id", id)
 }
 
 func setTaskInProgress(id int) {
-	fmt.Println("mark-in-progress")
+	_, tasks := readFile()
+
+	ok, idx := findTaskIdxById(id, &tasks)
+
+	if ok {
+		tasks[idx].SetStatus(StatusInProgress)
+		writeFile(&tasks)
+		return
+	}
+
+	fmt.Println("Нет элемента с Id", id)
 }
 
 func readFile() (bool, []Task) {
