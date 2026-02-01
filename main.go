@@ -18,7 +18,7 @@ const (
 )
 
 type Task struct {
-	Id         int64     `json:"id"`
+	Id         int       `json:"id"`
 	Dscription string    `json:"description"`
 	Status     Status    `json:"status"`
 	CreatedAt  time.Time `json:"createdAt"`
@@ -95,7 +95,7 @@ func main() {
 
 func createNewTask(s string) Task {
 	task := Task{
-		Id:         time.Now().Unix(),
+		Id:         0,
 		Dscription: s,
 		Status:     StatusTODO,
 		UpdatedAt:  time.Now().UTC(),
@@ -109,13 +109,32 @@ func addTask(s string) {
 
 	_, tasks := readFile()
 
+	task.Id = getNextId(&tasks)
+
 	tasks = append(tasks, task)
 
 	writeFile(&tasks)
 }
 
 func updateTask(id int, s string) {
-	fmt.Println("update")
+	_, tasks := readFile()
+
+	for idx, task := range tasks {
+		if task.Id == id {
+			tasks[idx].Dscription = s
+
+		}
+	}
+}
+
+func getNextId(tasks *[]Task) int {
+	maxId := 0
+	for _, task := range *tasks {
+		if task.Id > maxId {
+			maxId = task.Id
+		}
+	}
+	return maxId + 1
 }
 
 func deleteTask(id int) {
