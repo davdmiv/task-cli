@@ -88,10 +88,47 @@ func main() {
 
 		setTaskDone(id)
 	case "list":
-		fmt.Println("list")
+		if os.Args[2] != "" {
+			getList(os.Args[2])
+			return
+		}
+
+		getList("")
 	default:
 		fmt.Println("wrong arguments")
 	}
+}
+
+func getList(s string) {
+	_, tasks := readFile()
+	switch s {
+	case "":
+		fmt.Println(tasks)
+		return
+	case string(StatusTODO):
+		fmt.Println(findAllWithStatus(&tasks, StatusTODO))
+		return
+	case string(StatusDone):
+		fmt.Println(findAllWithStatus(&tasks, StatusDone))
+		return
+	case string(StatusInProgress):
+		fmt.Println(findAllWithStatus(&tasks, StatusInProgress))
+		return
+	default:
+		fmt.Printf("недопустимый статус: %s\n", s)
+	}
+}
+
+func findAllWithStatus(tasks *[]Task, s Status) []Task {
+	var result = []Task{}
+
+	for _, task := range *tasks {
+		if task.Status == s {
+			result = append(result, task)
+		}
+	}
+
+	return result
 }
 
 func createNewTask(s string) Task {
